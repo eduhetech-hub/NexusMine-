@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusMine — Gamified Earning Platform</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js">
+    </script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #263348;
+            --border: #334155;
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent: #f59e0b;
+            --accent-glow: #fbbf24;
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --success: #10b981;
+            --error: #ef4444;
+            --danger: #dc2626;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+            --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            background-image:
+                radial-gradient(ellipse at 50% 0%, rgba(99, 102, 241, 0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(245, 158, 11, 0.05) 0%, transparent 50%);
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 4px;
+            gap: 12px;
+        }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header-logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);
+            flex-shrink: 0;
+        }
+        .header-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            color: #fff;
+        }
+        .header-subtitle {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .btn-logout {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+        .btn-logout:hover {
+            background: var(--surface-light);
+            color: #fff;
+            border-color: #64748b;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 16px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            animation: cardIn 0.4s ease forwards;
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        .card:nth-child(1) {
+            animation-delay: 0.05s;
+        }
+        .card:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+        .card:nth-child(3) {
+            animation-delay: 0.15s;
+        }
+        .card:nth-child(4) {
+            animation-delay: 0.2s;
+        }
+        .card:nth-child(5) {
+            animation-delay: 0.25s;
+        }
+        @keyframes cardIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .card-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .card-icon.amber {
+            background: rgba(245, 158, 11, 0.15);
+        }
+        .card-icon.indigo {
+            background: rgba(99, 102, 241, 0.15);
+        }
+        .card-icon.emerald {
+            background: rgba(16, 185, 129, 0.15);
+        }
+        .card-icon.rose {
+            background: rgba(244, 63, 94, 0.15);
+        }
+        .card-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.2px;
+        }
+        .card-sub {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+
+        /* Balance */
+        .balance-display {
+            font-size: 3rem;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: #fff;
+            text-align: center;
+            padding: 8px 0;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .balance-display.pulse {
+            animation: balancePulse 0.5s ease;
+        }
+        @keyframes balancePulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.06);
+                color: var(--accent-glow);
+            }
+        }
+        .balance-coin {
+            font-size: 0.9rem;
+            color: var(--accent);
+            font-weight: 500;
+            text-align: center;
+            margin-top: -4px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            transition: var(--transition);
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: -0.2px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        .btn-mining {
+            background: linear-gradient(135deg, #f59e0b, #fbbf24);
+            color: #1a1a1a;
+            box-shadow: 0 4px 18px rgba(245, 158, 11, 0.3);
+            font-size: 1rem;
+            padding: 14px;
+        }
+        .btn-mining:hover:not(:disabled) {
+            box-shadow: 0 6px 24px rgba(245, 158, 11, 0.45);
+            transform: translateY(-1px);
+        }
+        .btn-mining.mining-active {
+            background: linear-gradient(135deg, #b45309, #d97706);
+            box-shadow: 0 0 30px rgba(245, 158, 11, 0.6);
+            animation: miningGlow 0.8s ease-in-out infinite;
+        }
+        @keyframes miningGlow {
+            0%,
+            100% {
+                box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(245, 158, 11, 0.8);
+            }
+        }
+        .btn-task {
+            background: var(--surface-light);
+            color: #fff;
+            border: 1px solid var(--border);
+        }
+        .btn-task:hover:not(:disabled) {
+            background: #303f58;
+            border-color: #64748b;
+        }
+        .btn-withdraw {
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            color: #fff;
+            box-shadow: 0 4px 18px rgba(99, 102, 241, 0.25);
+        }
+        .btn-withdraw:hover:not(:disabled) {
+            box-shadow: 0 6px 24px rgba(99, 102, 241, 0.4);
+            transform: translateY(-1px);
+        }
+        .btn-referral {
+            background: var(--surface-light);
+            color: #fff;
+            border: 1px dashed var(--border);
+            font-size: 0.85rem;
+        }
+        .btn-referral:hover {
+            border-color: #64748b;
+            background: #303f58;
+        }
+
+        /* Progress bar */
+        .progress-wrap {
+            margin-top: 10px;
+            background: #0f172a;
+            border-radius: 20px;
+            height: 6px;
+            overflow: hidden;
+            display: none;
+        }
+        .progress-wrap.active {
+            display: block;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            border-radius: 20px;
+            transition: width 0.3s linear;
+            width: 0%;
+        }
+
+        /* Input */
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+        .input-group label {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: -0.2px;
+        }
+        .input-field {
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background: #0f172a;
+            border: 1px solid var(--border);
+            color: #fff;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            width: 100%;
+            font-family: inherit;
+            letter-spacing: -0.2px;
+        }
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+        .input-field::placeholder {
+            color: #475569;
+        }
+
+        /* Info row */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            padding: 4px 0;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .info-badge {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--accent);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
+        .info-badge.claimed {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        .info-badge.limit {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+            width: calc(100% - 32px);
+            max-width: 440px;
+        }
+        .toast {
+            padding: 12px 16px;
+            border-radius: 24px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-align: center;
+            animation: toastIn 0.35s ease, toastOut 0.35s ease 2.5s forwards;
+            pointer-events: auto;
+            letter-spacing: -0.2px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+        .toast.success {
+            background: #059669;
+            color: #fff;
+        }
+        .toast.error {
+            background: #dc2626;
+            color: #fff;
+        }
+        .toast.info {
+            background: #3b82f6;
+            color: #fff;
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes toastOut {
+            from {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+        }
+
+        /* Auth */
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            margin: auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .auth-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px 20px;
+            box-shadow: var(--shadow);
+            animation: cardIn 0.5s ease forwards;
+            width: 100%;
+        }
+        .auth-toggle {
+            display: flex;
+            gap: 0;
+            margin-bottom: 20px;
+            background: #0f172a;
+            border-radius: 25px;
+            padding: 3px;
+        }
+        .auth-toggle button {
+            flex: 1;
+            padding: 10px;
+            border-radius: 22px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: var(--transition);
+            background: transparent;
+            color: var(--text-secondary);
+            letter-spacing: -0.2px;
+        }
+        .auth-toggle button.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3);
+        }
+        .auth-error {
+            color: var(--error);
+            font-size: 0.75rem;
+            text-align: center;
+            margin-top: 8px;
+            min-height: 18px;
+        }
+        .auth-btn {
+            background: linear-gradient(135deg, #6366f1, #818cf8);
+            color: #fff;
+            padding: 13px;
+            border-radius: 25px;
+            border: none;
+            width: 100%;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: var(--transition);
+            letter-spacing: -0.2px;
+            box-shadow: 0 4px 18px rgba(99, 102, 241, 0.25);
+            margin-top: 4px;
+        }
+        .auth-btn:hover {
+            box-shadow: 0 6px 24px rgba(99, 102, 241, 0.4);
+            transform: translateY(-1px);
+        }
+        .auth-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Loading spinner */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.7);
+            z-index: 9998;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .loading-overlay .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid transparent;
+            border-top-color: #f59e0b;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid transparent;
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        /* Coin burst */
+        .coin-burst {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9997;
+            font-size: 1.6rem;
+            animation: coinFly 1s ease-out forwards;
+            font-weight: bold;
+        }
+        @keyframes coinFly {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--dx), var(--dy)) scale(0.3);
+            }
+        }
+
+        /* Responsive */
+        @media (min-width: 500px) {
+            .app-container {
+                padding: 20px;
+                gap: 18px;
+            }
+            .card {
+                padding: 20px 18px;
+            }
+            .balance-display {
+                font-size: 3.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toast-container" id="toastContainer"></div>
+    <div class="loading-overlay hidden" id="loadingOverlay"><div class="spinner"></div></div>
+
+    <!-- Auth Screen -->
+    <div class="auth-container" id="authScreen">
+        <div class="auth-card">
+            <div style="text-align:center;margin-bottom:20px;">
+                <div style="width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#fbbf24);display:inline-flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 0 30px rgba(245,158,11,0.35);">⛏️</div>
+                <h2 style="margin-top:12px;font-weight:700;letter-spacing:-0.5px;color:#fff;">NexusMine</h2>
+                <p style="font-size:0.8rem;color:#94a3b8;">Gamified earning platform</p>
+            </div>
+            <div class="auth-toggle">
+                <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Login</button>
+                <button id="tabRegister" onclick="switchAuthTab('register')">Register</button>
+            </div>
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" class="input-field" id="authEmail" placeholder="you@example.com" autocomplete="email">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" class="input-field" id="authPassword" placeholder="••••••••" autocomplete="current-password">
+            </div>
+            <div class="auth-error" id="authError"></div>
+            <button class="auth-btn" id="authBtn" onclick="handleAuth()">Login</button>
+        </div>
+    </div>
+
+    <!-- Dashboard Screen -->
+    <div class="app-container hidden" id="dashboardScreen">
+        <div class="header">
+            <div class="header-brand">
+                <div class="header-logo">⛏️</div>
+                <div>
+                    <div class="header-title">NexusMine</div>
+                    <div class="header-subtitle" id="userEmailDisplay"></div>
+                </div>
+            </div>
+            <button class="btn-logout" onclick="handleLogout()">Logout</button>
+        </div>
+
+        <!-- Balance Card -->
+        <div class="card" id="balanceCard">
+            <div class="card-header">
+                <div class="card-icon amber">💰</div>
+                <div>
+                    <div class="card-label">Your Balance</div>
+                    <div class="card-sub">Real-time updated</div>
+                </div>
+            </div>
+            <div class="balance-display" id="balanceDisplay">0</div>
+            <div class="balance-coin">NXM Coins</div>
+        </div>
+
+        <!-- Mining Card -->
+        <div class="card" id="miningCard">
+            <div class="card-header">
+                <div class="card-icon amber">⛏️</div>
+                <div>
+                    <div class="card-label">Mining</div>
+                    <div class="card-sub">+2 coins per session</div>
+                </div>
+            </div>
+            <button class="btn btn-mining" id="btnMining" onclick="startMining()">⚡ Start Mining</button>
+            <div class="progress-wrap" id="miningProgressWrap">
+                <div class="progress-bar" id="miningProgressBar"></div>
+            </div>
+            <div class="info-row" style="margin-top:10px;">
+                <span id="miningCountDisplay">Sessions: 0/5 today</span>
+                <span class="info-badge" id="miningCooldownBadge" style="display:none;">Cooldown: 0s</span>
+            </div>
+        </div>
+
+        <!-- Tasks Card -->
+        <div class="card" id="tasksCard">
+            <div class="card-header">
+                <div class="card-icon emerald">📋</div>
+                <div>
+                    <div class="card-label">Tasks</div>
+                    <div class="card-sub">Earn coins by completing tasks</div>
+                </div>
+            </div>
+            <button class="btn btn-task" id="btnWatchAd" onclick="watchAd()" style="margin-bottom:10px;">📺 Watch Ad — +5 coins</button>
+            <button class="btn btn-task" id="btnDailyBonus" onclick="claimDailyBonus()">🎁 Daily Bonus — +10 coins</button>
+            <div class="info-row" style="margin-top:10px;">
+                <span id="dailyBonusStatus">Daily bonus: Available</span>
+            </div>
+        </div>
+
+        <!-- Withdrawal Card -->
+        <div class="card" id="withdrawalCard">
+            <div class="card-header">
+                <div class="card-icon indigo">💸</div>
+                <div>
+                    <div class="card-label">Withdraw</div>
+                    <div class="card-sub">Min: 100 coins</div>
+                </div>
+            </div>
+            <div class="input-group">
+                <label>Phone Number</label>
+                <input type="tel" class="input-field" id="withdrawPhone" placeholder="+1 234 567 8900">
+            </div>
+            <button class="btn btn-withdraw" id="btnWithdraw" onclick="requestWithdrawal()">📤 Request Withdrawal</button>
+            <div class="info-row" style="margin-top:10px;">
+                <span id="withdrawalInfo">Min withdrawal: 100 NXM</span>
+            </div>
+        </div>
+
+        <!-- Referral Card -->
+        <div class="card" id="referralCard">
+            <div class="card-header">
+                <div class="card-icon rose">👥</div>
+                <div>
+                    <div class="card-label">Referral</div>
+                    <div class="card-sub">Invite friends & earn</div>
+                </div>
+            </div>
+            <button class="btn btn-referral" id="btnReferral" onclick="copyReferral()">🔗 Copy Referral Link</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ───────────────────────────────────
+            // Firebase Configuration
+            // ───────────────────────────────────
+            const firebaseConfig = {
+                apiKey: "AIzaSyDnfVtT-3HddV_6rbmJSkBOyDN9Ja3u3Go",
+                authDomain: "nexusmine-8c3d2.firebaseapp.com",
+                projectId: "nexusmine-8c3d2",
+                storageBucket: "nexusmine-8c3d2.firebasestorage.app",
+                messagingSenderId: "874616312318",
+                appId: "1:874616312318:web:b08e1e7f355210dd2930af",
+                measurementId: "G-XED4748QLV"
+            };
+
+            // Initialize Firebase
+            firebase.initializeApp(firebaseConfig);
+            const auth = firebase.auth();
+            const db = firebase.firestore();
+            const FieldValue = firebase.firestore.FieldValue;
+            const Timestamp = firebase.firestore.Timestamp;
+
+            // ───────────────────────────────────
+            // Global State
+            // ───────────────────────────────────
+            let currentUser = null;
+            let userDocUnsubscribe = null;
+            let userData = null;
+            let authMode = 'login';
+            let isMining = false;
+            let miningTimer = null;
+            let miningProgressInterval = null;
+            let cooldownInterval = null;
+            let isWatchingAd = false;
+            let isProcessingWithdrawal = false;
+
+            // ───────────────────────────────────
+            // DOM References
+            // ───────────────────────────────────
+            const $authScreen = document.getElementById('authScreen');
+            const $dashboardScreen = document.getElementById('dashboardScreen');
+            const $authEmail = document.getElementById('authEmail');
+            const $authPassword = document.getElementById('authPassword');
+            const $authError = document.getElementById('authError');
+            const $authBtn = document.getElementById('authBtn');
+            const $tabLogin = document.getElementById('tabLogin');
+            const $tabRegister = document.getElementById('tabRegister');
+            const $loadingOverlay = document.getElementById('loadingOverlay');
+            const $toastContainer = document.getElementById('toastContainer');
+            const $balanceDisplay = document.getElementById('balanceDisplay');
+            const $userEmailDisplay = document.getElementById('userEmailDisplay');
+            const $btnMining = document.getElementById('btnMining');
+            const $miningProgressWrap = document.getElementById('miningProgressWrap');
+            const $miningProgressBar = document.getElementById('miningProgressBar');
+            const $miningCountDisplay = document.getElementById('miningCountDisplay');
+            const $miningCooldownBadge = document.getElementById('miningCooldownBadge');
+            const $btnWatchAd = document.getElementById('btnWatchAd');
+            const $btnDailyBonus = document.getElementById('btnDailyBonus');
+            const $dailyBonusStatus = document.getElementById('dailyBonusStatus');
+            const $withdrawPhone = document.getElementById('withdrawPhone');
+            const $btnWithdraw = document.getElementById('btnWithdraw');
+            const $withdrawalInfo = document.getElementById('withdrawalInfo');
+            const $btnReferral = document.getElementById('btnReferral');
+
+            // ───────────────────────────────────
+            // Utility Functions
+            // ───────────────────────────────────
+            function showToast(message, type = 'info') {
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                toast.textContent = message;
+                $toastContainer.appendChild(toast);
+                setTimeout(() => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 3000);
+            }
+
+            function showLoading() {
+                $loadingOverlay.classList.remove('hidden');
+            }
+
+            function hideLoading() {
+                $loadingOverlay.classList.add('hidden');
+            }
+
+            function getTodayDateString() {
+                const d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate())
+                    .padStart(2, '0');
+            }
+
+            function spawnCoinBurst(x, y, count = 6) {
+                for (let i = 0; i < count; i++) {
+                    const coin = document.createElement('div');
+                    coin.className = 'coin-burst';
+                    coin.textContent = '🪙';
+                    coin.style.left = x + 'px';
+                    coin.style.top = y + 'px';
+                    const angle = (Math.PI * 2 / count) * i + Math.random() * 0.4;
+                    const dist = 40 + Math.random() * 60;
+                    coin.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+                    coin.style.setProperty('--dy', Math.sin(angle) * dist - 30 - Math.random() * 40 + 'px');
+                    document.body.appendChild(coin);
+                    setTimeout(() => {
+                        if (coin.parentNode) coin.parentNode.removeChild(coin);
+                    }, 1100);
+                }
+            }
+
+            function pulseBalance() {
+                $balanceDisplay.classList.remove('pulse');
+                void $balanceDisplay.offsetWidth;
+                $balanceDisplay.classList.add('pulse');
+            }
+
+            // ───────────────────────────────────
+            // Auth Tab Switching
+            // ───────────────────────────────────
+            window.switchAuthTab = function(mode) {
+                authMode = mode;
+                $authError.textContent = '';
+                if (mode === 'login') {
+                    $tabLogin.classList.add('active');
+                    $tabRegister.classList.remove('active');
+                    $authBtn.textContent = 'Login';
+                } else {
+                    $tabRegister.classList.add('active');
+                    $tabLogin.classList.remove('active');
+                    $authBtn.textContent = 'Register';
+                }
+            };
+
+            // ───────────────────────────────────
+            // Auth Handler
+            // ───────────────────────────────────
+            window.handleAuth = async function() {
+                const email = $authEmail.value.trim();
+                const password = $authPassword.value.trim();
+                $authError.textContent = '';
+
+                if (!email || !password) {
+                    $authError.textContent = 'Please fill in all fields.';
+                    return;
+                }
+                if (password.length < 6) {
+                    $authError.textContent = 'Password must be at least 6 characters.';
+                    return;
+                }
+
+                $authBtn.disabled = true;
+                $authBtn.innerHTML = '<span class="spinner"></span> Processing...';
+                showLoading();
+
+                try {
+                    if (authMode === 'register') {
+                        await auth.createUserWithEmailAndPassword(email, password);
+                    } else {
+                        await auth.signInWithEmailAndPassword(email, password);
+                    }
+                    $authEmail.value = '';
+                    $authPassword.value = '';
+                    $authError.textContent = '';
+                } catch (err) {
+                    let msg = err.message || 'Authentication failed.';
+                    if (err.code === 'auth/email-already-in-use') msg = 'Email already in use.';
+                    if (err.code === 'auth/invalid-email') msg = 'Invalid email address.';
+                    if (err.code === 'auth/user-not-found') msg = 'No account found with this email.';
+                    if (err.code === 'auth/wrong-password') msg = 'Incorrect password.';
+                    if (err.code === 'auth/weak-password') msg = 'Password must be at least 6 characters.';
+                    $authError.textContent = msg;
+                } finally {
+                    $authBtn.disabled = false;
+                    $authBtn.textContent = authMode === 'login' ? 'Login' : 'Register';
+                    hideLoading();
+                }
+            };
+
+            // ───────────────────────────────────
+            // Logout
+            // ───────────────────────────────────
+            window.handleLogout = async function() {
+                try {
+                    showLoading();
+                    if (userDocUnsubscribe) userDocUnsubscribe();
+                    if (miningTimer) clearTimeout(miningTimer);
+                    if (miningProgressInterval) clearInterval(miningProgressInterval);
+                    if (cooldownInterval) clearInterval(cooldownInterval);
+                    isMining = false;
+                    isWatchingAd = false;
+                    isProcessingWithdrawal = false;
+                    userData = null;
+                    currentUser = null;
+                    await auth.signOut();
+                } catch (err) {
+                    showToast('Logout failed. Try again.', 'error');
+                } finally {
+                    hideLoading();
+                }
+            };
+
+            // ───────────────────────────────────
+            // Mining System
+            // ───────────────────────────────────
+            function getMiningCooldownRemaining(lastMiningTime) {
+                if (!lastMiningTime) return 0;
+                const now = Date.now();
+                const lastMs = lastMiningTime.toDate ? lastMiningTime.toDate().getTime() : lastMiningTime;
+                const elapsed = (now - lastMs) / 1000;
+                const remaining = 60 - elapsed;
+                return Math.max(0, Math.ceil(remaining));
+            }
+
+            function updateMiningUI() {
+                if (!userData) return;
+                const today = getTodayDateString();
+                const miningDate = userData.miningDate || '';
+                const miningCount = (miningDate === today) ? (userData.miningCount || 0) : 0;
+                const maxSessions = 5;
+                const cooldownRemaining = getMiningCooldownRemaining(userData.lastMiningTime);
+
+                $miningCountDisplay.textContent = `Sessions: ${miningCount}/${maxSessions} today`;
+
+                if (isMining) {
+                    $btnMining.disabled = true;
+                    $btnMining.classList.add('mining-active');
+                    $miningCooldownBadge.style.display = 'none';
+                    return;
+                }
+
+                $btnMining.classList.remove('mining-active');
+                $miningProgressWrap.classList.remove('active');
+                $miningProgressBar.style.width = '0%';
+
+                if (miningCount >= maxSessions) {
+                    $btnMining.disabled = true;
+                    $btnMining.textContent = '🚫 Daily Limit Reached';
+                    $miningCooldownBadge.style.display = 'inline-block';
+                    $miningCooldownBadge.textContent = 'Limit reached';
+                    $miningCooldownBadge.className = 'info-badge limit';
+                } else if (cooldownRemaining > 0) {
+                    $btnMining.disabled = true;
+                    $btnMining.textContent = `⏳ Cooldown: ${cooldownRemaining}s`;
+                    $miningCooldownBadge.style.display = 'inline-block';
+                    $miningCooldownBadge.textContent = `Cooldown: ${cooldownRemaining}s`;
+                    $miningCooldownBadge.className = 'info-badge';
+                    startCooldownCountdown(cooldownRemaining);
+                } else {
+                    $btnMining.disabled = false;
+                    $btnMining.textContent = '⚡ Start Mining';
+                    $miningCooldownBadge.style.display = 'none';
+                    if (cooldownInterval) clearInterval(cooldownInterval);
+                }
+            }
+
+            function startCooldownCountdown(seconds) {
+                if (cooldownInterval) clearInterval(cooldownInterval);
+                let remaining = seconds;
+                cooldownInterval = setInterval(() => {
+                    remaining--;
+                    if (remaining <= 0) {
+                        clearInterval(cooldownInterval);
+                        cooldownInterval = null;
+                        updateMiningUI();
+                        return;
+                    }
+                    $btnMining.textContent = `⏳ Cooldown: ${remaining}s`;
+                    $miningCooldownBadge.textContent = `Cooldown: ${remaining}s`;
+                }, 1000);
+            }
+
+            window.startMining = async function() {
+                if (isMining) return;
+                if (!currentUser || !userData) return;
+
+                const today = getTodayDateString();
+                const miningDate = userData.miningDate || '';
+                let miningCount = (miningDate === today) ? (userData.miningCount || 0) : 0;
+
+                if (miningDate !== today) {
+                    miningCount = 0;
+                    await db.collection('users').doc(currentUser.uid).update({
+                        miningCount: 0,
+                        miningDate: today
+                    }).catch(() => {});
+                    userData.miningCount = 0;
+                    userData.miningDate = today;
+                }
+
+                if (miningCount >= 5) {
+                    showToast('Daily mining limit reached (5/5). Come back tomorrow!', 'error');
+                    updateMiningUI();
+                    return;
+                }
+
+                const cooldownRemaining = getMiningCooldownRemaining(userData.lastMiningTime);
+                if (cooldownRemaining > 0) {
+                    showToast(`Cooldown active. Wait ${cooldownRemaining} seconds.`, 'error');
+                    updateMiningUI();
+                    return;
+                }
+
+                isMining = true;
+                const miningDuration = 10;
+                let elapsed = 0;
+                $btnMining.disabled = true;
+                $btnMining.classList.add('mining-active');
+                $btnMining.textContent = '⛏️ Mining... 10s';
+                $miningProgressWrap.classList.add('active');
+                $miningProgressBar.style.width = '0%';
+                $miningCooldownBadge.style.display = 'none';
+                if (cooldownInterval) clearInterval(cooldownInterval);
+
+                miningProgressInterval = setInterval(() => {
+                    elapsed++;
+                    const pct = (elapsed / miningDuration) * 100;
+                    $miningProgressBar.style.width = pct + '%';
+                    $btnMining.textContent = `⛏️ Mining... ${miningDuration - elapsed}s`;
+                    if (elapsed >= miningDuration) {
+                        clearInterval(miningProgressInterval);
+                        miningProgressInterval = null;
+                        completeMining();
+                    }
+                }, 1000);
+            };
+
+            async function completeMining() {
+                if (!currentUser) return;
+                try {
+                    const today = getTodayDateString();
+                    const userRef = db.collection('users').doc(currentUser.uid);
+                    await userRef.update({
+                        balance: FieldValue.increment(2),
+                        lastMiningTime: Timestamp.now(),
+                        miningCount: FieldValue.increment(1),
+                        miningDate: today
+                    });
+
+                    const rect = $btnMining.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    spawnCoinBurst(cx, cy, 8);
+
+                    showToast('+2 NXM coins mined! ⛏️', 'success');
+                    pulseBalance();
+                } catch (err) {
+                    showToast('Mining failed. Please try again.', 'error');
+                } finally {
+                    isMining = false;
+                    $btnMining.classList.remove('mining-active');
+                    $miningProgressWrap.classList.remove('active');
+                    $miningProgressBar.style.width = '0%';
+                    updateMiningUI();
+                }
+            }
+
+            // ───────────────────────────────────
+            // Task System
+            // ───────────────────────────────────
+            window.watchAd = async function() {
+                if (isWatchingAd) return;
+                if (!currentUser) return;
+                isWatchingAd = true;
+                $btnWatchAd.disabled = true;
+                $btnWatchAd.textContent = '📺 Watching ad... 3s';
+                let elapsed = 0;
+                const adDuration = 3;
+
+                const adInterval = setInterval(() => {
+                    elapsed++;
+                    $btnWatchAd.textContent = `📺 Watching ad... ${adDuration - elapsed}s`;
+                    if (elapsed >= adDuration) {
+                        clearInterval(adInterval);
+                        finishWatchAd();
+                    }
+                }, 1000);
+            };
+
+            async function finishWatchAd() {
+                if (!currentUser) {
+                    isWatchingAd = false;
+                    $btnWatchAd.disabled = false;
+                    $btnWatchAd.textContent = '📺 Watch Ad — +5 coins';
+                    return;
+                }
+                try {
+                    await db.collection('users').doc(currentUser.uid).update({
+                        balance: FieldValue.increment(5)
+                    });
+                    showToast('+5 NXM coins from watching ad! 📺', 'success');
+                    pulseBalance();
+                } catch (err) {
+                    showToast('Failed to award coins. Try again.', 'error');
+                } finally {
+                    isWatchingAd = false;
+                    $btnWatchAd.disabled = false;
+                    $btnWatchAd.textContent = '📺 Watch Ad — +5 coins';
+                }
+            }
+
+            window.claimDailyBonus = async function() {
+                if (!currentUser || !userData) return;
+                const today = getTodayDateString();
+                if (userData.lastBonusDate === today) {
+                    showToast('Daily bonus already claimed today! 🎁', 'error');
+                    return;
+                }
+                $btnDailyBonus.disabled = true;
+                $btnDailyBonus.textContent = '🎁 Claiming...';
+                try {
+                    await db.collection('users').doc(currentUser.uid).update({
+                        balance: FieldValue.increment(10),
+                        lastBonusDate: today
+                    });
+                    showToast('+10 NXM daily bonus claimed! 🎁', 'success');
+                    pulseBalance();
+                } catch (err) {
+                    showToast('Failed to claim bonus. Try again.', 'error');
+                    $btnDailyBonus.disabled = false;
+                    $btnDailyBonus.textContent = '🎁 Daily Bonus — +10 coins';
+                }
+            };
+
+            function updateTaskUI() {
+                if (!userData) return;
+                const today = getTodayDateString();
+                const claimed = (userData.lastBonusDate === today);
+                if (claimed) {
+                    $btnDailyBonus.disabled = true;
+                    $btnDailyBonus.textContent = '✅ Daily Bonus Claimed';
+                    $dailyBonusStatus.textContent = 'Daily bonus: Claimed ✅';
+                } else {
+                    $btnDailyBonus.disabled = false;
+                    $btnDailyBonus.textContent = '🎁 Daily Bonus — +10 coins';
+                    $dailyBonusStatus.textContent = 'Daily bonus: Available';
+                }
+                if (!isWatchingAd) {
+                    $btnWatchAd.disabled = false;
+                    $btnWatchAd.textContent = '📺 Watch Ad — +5 coins';
+                }
+            }
+
+            // ───────────────────────────────────
+            // Withdrawal System
+            // ───────────────────────────────────
+            window.requestWithdrawal = async function() {
+                if (isProcessingWithdrawal) return;
+                if (!currentUser || !userData) return;
+
+                const phone = $withdrawPhone.value.trim();
+                if (!phone) {
+                    showToast('Please enter your phone number.', 'error');
+                    return;
+                }
+                if (phone.length < 7) {
+                    showToast('Please enter a valid phone number.', 'error');
+                    return;
+                }
+
+                const balance = userData.balance || 0;
+                if (balance < 100) {
+                    showToast('Minimum withdrawal is 100 NXM coins.', 'error');
+                    return;
+                }
+
+                isProcessingWithdrawal = true;
+                $btnWithdraw.disabled = true;
+                $btnWithdraw.textContent = '⏳ Processing...';
+                showLoading();
+
+                try {
+                    const pendingQuery = await db.collection('withdrawals')
+                        .where('userId', '==', currentUser.uid)
+                        .where('status', '==', 'pending')
+                        .limit(1)
+                        .get();
+
+                    if (!pendingQuery.empty) {
+                        showToast('You already have a pending withdrawal request.', 'error');
+                        isProcessingWithdrawal = false;
+                        $btnWithdraw.disabled = false;
+                        $btnWithdraw.textContent = '📤 Request Withdrawal';
+                        hideLoading();
+                        return;
+                    }
+
+                    const amount = balance;
+                    await db.collection('withdrawals').add({
+                        userId: currentUser.uid,
+                        phone: phone,
+                        amount: amount,
+                        status: 'pending',
+                        createdAt: Timestamp.now()
+                    });
+
+                    await db.collection('users').doc(currentUser.uid).update({
+                        balance: 0
+                    });
+
+                    $withdrawPhone.value = '';
+                    showToast(`Withdrawal request for ${amount} NXM submitted! 💸`, 'success');
+                    pulseBalance();
+                } catch (err) {
+                    showToast('Withdrawal failed. Please try again.', 'error');
+                } finally {
+                    isProcessingWithdrawal = false;
+                    $btnWithdraw.disabled = false;
+                    $btnWithdraw.textContent = '📤 Request Withdrawal';
+                    hideLoading();
+                }
+            };
+
+            function updateWithdrawalUI() {
+                if (!userData) return;
+                const balance = userData.balance || 0;
+                if (balance < 100) {
+                    $withdrawalInfo.textContent = `Need ${100 - balance} more NXM to withdraw`;
+                } else {
+                    $withdrawalInfo.textContent = `${balance} NXM available for withdrawal`;
+                }
+                if (!isProcessingWithdrawal) {
+                    $btnWithdraw.disabled = false;
+                    $btnWithdraw.textContent = '📤 Request Withdrawal';
+                }
+            }
+
+            // ───────────────────────────────────
+            // Referral System
+            // ───────────────────────────────────
+            window.copyReferral = async function() {
+                if (!currentUser) return;
+                const refLink = window.location.origin + window.location.pathname + '?ref=' + currentUser.uid;
+                try {
+                    await navigator.clipboard.writeText(refLink);
+                    showToast('Referral link copied! 📋', 'success');
+                    $btnReferral.textContent = '✅ Link Copied!';
+                    setTimeout(() => {
+                        $btnReferral.textContent = '🔗 Copy Referral Link';
+                    }, 2000);
+                } catch (err) {
+                    const tempInput = document.createElement('input');
+                    tempInput.value = refLink;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempInput);
+                    showToast('Referral link copied! 📋', 'success');
+                    $btnReferral.textContent = '✅ Link Copied!';
+                    setTimeout(() => {
+                        $btnReferral.textContent = '🔗 Copy Referral Link';
+                    }, 2000);
+                }
+            };
+
+            // ───────────────────────────────────
+            // User Document Listener
+            // ───────────────────────────────────
+            function setupUserListener(user) {
+                if (userDocUnsubscribe) userDocUnsubscribe();
+
+                const userRef = db.collection('users').doc(user.uid);
+                userDocUnsubscribe = userRef.onSnapshot(
+                    async (doc) => {
+                        if (!doc.exists) {
+                            const initialData = {
+                                balance: 0,
+                                lastMiningTime: null,
+                                miningCount: 0,
+                                miningDate: '',
+                                lastBonusDate: ''
+                            };
+                            try {
+                                await userRef.set(initialData);
+                                userData = initialData;
+                            } catch (err) {
+                                console.error('Failed to create user doc:', err);
+                                userData = initialData;
+                            }
+                        } else {
+                            userData = doc.data();
+                            if (userData.balance === undefined) userData.balance = 0;
+                            if (userData.miningCount === undefined) userData.miningCount = 0;
+                            if (!userData.miningDate) userData.miningDate = '';
+                            if (!userData.lastBonusDate) userData.lastBonusDate = '';
+                        }
+                        refreshAllUI();
+                    },
+                    (err) => {
+                        console.error('User doc listener error:', err);
+                        showToast('Connection issue. Retrying...', 'error');
+                    }
+                );
+            }
+
+            function refreshAllUI() {
+                if (!userData) return;
+                $balanceDisplay.textContent = (userData.balance || 0).toLocaleString();
+                updateMiningUI();
+                updateTaskUI();
+                updateWithdrawalUI();
+            }
+
+            // ───────────────────────────────────
+            // Auth State Observer
+            // ───────────────────────────────────
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    currentUser = user;
+                    $userEmailDisplay.textContent = user.email || 'User';
+                    $authScreen.classList.add('hidden');
+                    $dashboardScreen.classList.remove('hidden');
+                    setupUserListener(user);
+                } else {
+                    currentUser = null;
+                    if (userDocUnsubscribe) {
+                        userDocUnsubscribe();
+                        userDocUnsubscribe = null;
+                    }
+                    if (miningTimer) clearTimeout(miningTimer);
+                    if (miningProgressInterval) clearInterval(miningProgressInterval);
+                    if (cooldownInterval) clearInterval(cooldownInterval);
+                    isMining = false;
+                    isWatchingAd = false;
+                    isProcessingWithdrawal = false;
+                    userData = null;
+                    $authScreen.classList.remove('hidden');
+                    $dashboardScreen.classList.add('hidden');
+                    $balanceDisplay.textContent = '0';
+                    $miningProgressWrap.classList.remove('active');
+                    $miningProgressBar.style.width = '0%';
+                    $btnMining.classList.remove('mining-active');
+                    $btnMining.disabled = false;
+                    $btnMining.textContent = '⚡ Start Mining';
+                    $miningCooldownBadge.style.display = 'none';
+                    $btnWatchAd.disabled = false;
+                    $btnWatchAd.textContent = '📺 Watch Ad — +5 coins';
+                    $btnDailyBonus.disabled = false;
+                    $btnDailyBonus.textContent = '🎁 Daily Bonus — +10 coins';
+                    $btnWithdraw.disabled = false;
+                    $btnWithdraw.textContent = '📤 Request Withdrawal';
+                    $btnReferral.textContent = '🔗 Copy Referral Link';
+                    $withdrawPhone.value = '';
+                    $withdrawalInfo.textContent = 'Min withdrawal: 100 NXM';
+                    $dailyBonusStatus.textContent = 'Daily bonus: Available';
+                    $miningCountDisplay.textContent = 'Sessions: 0/5 today';
+                    hideLoading();
+                }
+            });
+
+            // ───────────────────────────────────
+            // Enter key for auth
+            // ───────────────────────────────────
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !$authScreen.classList.contains('hidden')) {
+                    e.preventDefault();
+                    handleAuth();
+                }
+            });
+
+            // ───────────────────────────────────
+            // Initial UI state
+            // ───────────────────────────────────
+            $dashboardScreen.classList.add('hidden');
+            $authScreen.classList.remove('hidden');
+            hideLoading();
+
+            console.log('⛏️ NexusMine — Ready');
+            console.log('🔐 Firebase configured — using nexusmine-8c3d2 project');
+        })();
+    </script>
+</body>
+</html>
